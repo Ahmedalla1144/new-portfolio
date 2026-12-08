@@ -1,3 +1,4 @@
+import { getPortfolio } from "../../getPortfolio";
 import Section from "../Section/Section";
 import getProjects from "../Projects/getProjects";
 import getCountVisits from "./getCountVisits";
@@ -5,9 +6,8 @@ import getGithubStats from "./getGithubStats";
 import AnimateNumber from "../AnimateNumber/AnimateNumber";
 
 export default async function Acomplishments() {
-  const projects: Project[] = await getProjects();
-  const visitCount = await getCountVisits();
-  const githubStats = await getGithubStats();
+  const [projects, visitCount, portfolio] = await Promise.all([getProjects(), getCountVisits(), getPortfolio()]);
+  const githubStats = await getGithubStats(portfolio.social.github);
   const visits = Number(visitCount?.portfolio_visits);
 
   const content = (title: number, desc: string) => {
@@ -23,10 +23,10 @@ export default async function Acomplishments() {
   return (
     <Section title="Personal Acomplishments">
       <div className="grid grid-cols-2 gap-10 max-w-[500px] my-6 md:grid-cols-3 lg:grid-cols-4 lg:max-w-full py-10">
-        {content(projects.length, "Open Source Projects")}
+        {content(projects.length, "Projects")}
         {content(Number.isFinite(visits) ? visits : 0, "Visits")}
-        {content(githubStats.followers, "Github Followers")}
-        {content(githubStats.stars, "Github Stars")}
+        {githubStats && content(githubStats.followers, "GitHub Followers")}
+        {githubStats && content(githubStats.stars, "GitHub Stars")}
       </div>
     </Section>
   );

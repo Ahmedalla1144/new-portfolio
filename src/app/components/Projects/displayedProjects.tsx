@@ -1,5 +1,5 @@
 "use client";
-import Image from "next/image";
+import ProjectGallery from "./ProjectGallery";
 import Section from "../Section/Section";
 import { useState } from "react";
 import Loading from "@/app/loading";
@@ -29,15 +29,7 @@ export default function DisplayedProjects({ projects }: DisplayedProjects) {
             className="rounded-2xl shadow-lg shadow-[#504E4E] w-full max-w-[400px] md:w-[400px] flex flex-col gap-1 h-full justify-between"
           >
             <div className="flex flex-col gap-3">
-              <Image
-                src={project.image}
-                alt={project.title}
-                width={400}
-                height={200}
-                priority={true}
-                onClick={() => window.open(project.visit, "_blank")}
-                className="cursor-pointer rounded-t-2xl" 
-              />
+              <ProjectGallery project={project} />
               <div className="text-center w-full">
                 <h3 className="font-medium tracking-widest text-[#9CC9E3] text-5xl py-2 px-1">
                   {project.title}
@@ -49,24 +41,17 @@ export default function DisplayedProjects({ projects }: DisplayedProjects) {
               <p className="w-full px-4 lg:px-12 text-[#E4E6E7] leading-10 text-justify">
                 {project.description}
               </p>
-              <div className="text-center">
-                <div className="w-full animate-pulse">Stack</div>
-                <ul
-                  className={`flex flex-wrap p-8 ${
-                    project.tags.length >= 4
-                      ? "justify-center gap-10"
-                      : "justify-around"
-                  }`}
-                >
-                  {project.tags.map((tag) => (
-                    <li className="text-[#D8BFBF]" key={tag}>
+              {project.tags.length > 0 && (
+                <ul aria-label="Project tags" className="flex flex-wrap justify-center gap-2 px-4 py-5">
+                  {project.tags.map((tag, index) => (
+                    <li key={index} className="rounded-full border border-gray-700 bg-gray-800 px-3 py-1 text-lg text-gray-200">
                       {tag}
                     </li>
                   ))}
                 </ul>
-              </div>
-              <ul className="list-none flex justify-around p-0 my-10 items-center">
-                <li>
+              )}
+              {(project.source || project.visit) && <ul className="my-6 flex list-none flex-wrap items-center justify-center gap-3 px-4">
+                {project.source && <li>
                   <a
                     href={project.source}
                     className="text-[#e0dede] text-2xl py-4 px-6 bg-transparent border-gray-600 border-[0.1px] rounded-2xl transition-all duration-500 hover:bg-gray-800 hover:border-none flex justify-center items-center gap-2"
@@ -76,9 +61,9 @@ export default function DisplayedProjects({ projects }: DisplayedProjects) {
                     <AiFillGithub />
                     <span>Source</span>
                   </a>
-                </li>
+                </li>}
 
-                <li>
+                {project.visit && <li>
                   <a
                     href={project.visit}
                     className="text-[#D8BFBF] text-2xl py-4 px-6 bg-[#6B3030] rounded-2xl transition-all duration-500 hover:bg-[#771d1d] flex justify-center items-center gap-2"
@@ -88,8 +73,8 @@ export default function DisplayedProjects({ projects }: DisplayedProjects) {
                     <FaArrowUpFromBracket />
                     <span>Live Demo</span>
                   </a>
-                </li>
-              </ul>
+                </li>}
+              </ul>}
             </div>
           </div>
         ))}

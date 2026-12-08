@@ -11,15 +11,25 @@ type GithubStats = {
   stars: number;
 };
 
-const GITHUB_USERNAME = "Ahmedalla1144";
-const USER_API_URL = `https://api.github.com/users/${GITHUB_USERNAME}`;
-const REPOS_API_URL = `https://api.github.com/users/${GITHUB_USERNAME}/repos`;
+export default async function getGithubStats(profileUrl: string | null): Promise<GithubStats | null> {
+  if (!profileUrl) return null;
 
-export default async function getGithubStats(): Promise<GithubStats> {
+  let username: string;
   try {
-    const userRes = await fetch(USER_API_URL, { next: { revalidate: 3600 } });
+    const url = new URL(profileUrl);
+    const match = /^\/([a-z\d](?:[a-z\d-]{0,38}))\/?$/i.exec(url.pathname);
+    if (url.hostname !== "github.com" || !match) return null;
+    username = match[1];
+  } catch {
+    return null;
+  }
+
+  const userUrl = "https://api.github.com/users/" + username;
+  const reposUrl = userUrl + "/repos";
+  try {
+    const userRes = await fetch(userUrl, { next: { revalidate: 3600 } });
     if (!userRes.ok) {
-      return { followers: 0, stars: 0 };
+      return null;
     }
 
     const userData = (await userRes.json()) as GithubUserResponse;
@@ -30,7 +40,7 @@ export default async function getGithubStats(): Promise<GithubStats> {
     let hasMore = true;
 
     while (hasMore && page <= 10) {
-      const reposRes = await fetch(`${REPOS_API_URL}?per_page=100&page=${page}`, {
+      const reposRes = await fetch(`${reposUrl}?per_page=100&page=${page}`, {
         next: { revalidate: 3600 },
       });
 
@@ -58,6 +68,6 @@ export default async function getGithubStats(): Promise<GithubStats> {
     };
   } catch (error) {
     console.error("Error fetching GitHub stats:", error);
-    return { followers: 0, stars: 0 };
+    return null;
   }
 }

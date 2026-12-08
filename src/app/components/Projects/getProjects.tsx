@@ -1,10 +1,13 @@
-export default async function getProjects() {
+import { portfolioApi } from "../../getPortfolio";
+
+export default async function getProjects(): Promise<Project[]> {
   const res = await fetch(
-    "https://www.ahmed.alaa1144.apis.mrbotusa.com/api/projects/1",
+    portfolioApi("projects"),
     { next: { revalidate: 10 } }
   );
   if (!res.ok) {
     throw new Error("Failed to fetch projects");
   }
-  return res.json();
+  const projects: Project[] | { data: Project[] } = await res.json();
+  return Array.isArray(projects) ? projects : projects.data;
 }

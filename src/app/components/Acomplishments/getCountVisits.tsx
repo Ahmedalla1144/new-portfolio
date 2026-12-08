@@ -1,7 +1,9 @@
+import { portfolioApi } from "../../getPortfolio";
+
 export default async function getCountVisits() {
   try {
     const res = await fetch(
-      "https://www.ahmed.alaa1144.apis.mrbotusa.com/api/portfolio-visits/1",
+      portfolioApi("portfolio-visits"),
       { next: { revalidate: 600 } }
     );
     return res.json();
