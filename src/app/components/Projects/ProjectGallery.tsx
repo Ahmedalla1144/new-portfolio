@@ -1,7 +1,8 @@
 import Image from "next/image";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { animated, useReducedMotion, useTransition } from "react-spring";
 
-function galleryUrls({ images, cover_image, image }: Project): string[] {
+export function galleryUrls({ images, cover_image, image }: Project): string[] {
   const ordered = [...(images ?? [])].sort((a, b) => a.sort_order - b.sort_order);
   const cover = cover_image ?? ordered.find((entry) => entry.is_cover)?.url ?? image;
   return Array.from(new Set([cover, ...ordered.map((entry) => entry.url)].filter(
@@ -9,18 +10,49 @@ function galleryUrls({ images, cover_image, image }: Project): string[] {
   )));
 }
 
-export default function ProjectGallery({ project }: { project: Project }) {
+export default function ProjectGallery({ project, rotating, onRotationEnd }: {
+  project: Project;
+  rotating: boolean;
+  onRotationEnd: () => void;
+}) {
   const images = galleryUrls(project);
   const [activeUrl, setActiveUrl] = useState<string>();
   const [failedUrls, setFailedUrls] = useState<string[]>([]);
+  const [rotationStep, setRotationStep] = useState(0);
+  const [manuallySelected, setManuallySelected] = useState(false);
   const available = images.filter((url) => !failedUrls.includes(url));
-  const current = activeUrl && available.includes(activeUrl) ? activeUrl : available[0];
+  const imageCount = available.length;
+  const current = activeUrl && available.includes(activeUrl)
+    ? activeUrl
+    : available[rotationStep < imageCount * 2 ? rotationStep % imageCount : 0];
   const currentIndex = images.indexOf(current);
+  const reducedMotion = useReducedMotion();
+  const slides = useTransition(current ? [current] : [], {
+    keys: (url) => url,
+    initial: { transform: "translateX(0%)" },
+    from: { transform: "translateX(100%)" },
+    enter: { transform: "translateX(0%)" },
+    leave: { transform: "translateX(-100%)" },
+    config: { duration: 350 },
+    immediate: reducedMotion === true,
+  });
+
+  useEffect(() => {
+    if (!rotating) return;
+    if (manuallySelected || imageCount < 2 || rotationStep >= imageCount * 2 ||
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      onRotationEnd();
+      return;
+    }
+
+    const timer = window.setTimeout(() => setRotationStep(rotationStep + 1), 2500);
+    return () => window.clearTimeout(timer);
+  }, [rotating, manuallySelected, imageCount, rotationStep, onRotationEnd]);
 
   if (!images.length) return null;
   if (!current) {
     return (
-      <div className="grid aspect-video place-items-center rounded-t-2xl bg-gray-950/50 px-4 text-center text-sm text-gray-400">
+      <div className="grid aspect-[2/1] place-items-center rounded-t-2xl bg-gray-950/50 px-4 text-center text-sm text-gray-400">
         Project image unavailable
       </div>
     );
@@ -30,17 +62,24 @@ export default function ProjectGallery({ project }: { project: Project }) {
 
   return (
     <div className="min-w-0" aria-label={project.title + " images"}>
-      <div className="relative aspect-video overflow-hidden rounded-t-2xl bg-gray-950/50">
-        <Image
-          key={current}
-          src={current}
-          onError={() => markFailed(current)}
-          alt={project.title + (images.length > 1 ? " — screenshot " + (currentIndex + 1) : "")}
-          fill
-          sizes="(max-width: 480px) 90vw, 400px"
-          unoptimized
-          className="object-contain"
-        />
+      <div className="relative aspect-[2/1] overflow-hidden rounded-t-2xl bg-gray-950/50">
+        {slides((style, url) => (
+          <animated.div
+            style={style}
+            className="absolute inset-0"
+            aria-hidden={url !== current}
+          >
+            <Image
+              src={url}
+              onError={() => markFailed(url)}
+              alt={project.title + (images.length > 1 ? " — screenshot " + (currentIndex + 1) : "")}
+              fill
+              sizes="(max-width: 480px) 90vw, 400px"
+              unoptimized
+              className="object-cover object-top"
+            />
+          </animated.div>
+        ))}
       </div>
       {available.length > 1 && (
         <div className="flex gap-2 overflow-x-auto px-3 py-3">
@@ -50,7 +89,10 @@ export default function ProjectGallery({ project }: { project: Project }) {
               type="button"
               aria-label={url === images[0] ? "Show cover image" : "Show screenshot " + (images.indexOf(url) + 1)}
               aria-pressed={url === current}
-              onClick={() => setActiveUrl(url)}
+              onClick={() => {
+                setManuallySelected(true);
+                setActiveUrl(url);
+              }}
               className={"relative aspect-video w-20 shrink-0 overflow-hidden rounded-md border-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300 " +
                 (url === current ? "border-sky-300" : "border-gray-700 hover:border-gray-400")}
             >
