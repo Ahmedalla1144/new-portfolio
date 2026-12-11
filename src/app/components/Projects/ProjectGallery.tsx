@@ -59,10 +59,21 @@ export default function ProjectGallery({ project, rotating, onRotationEnd }: {
   }
 
   const markFailed = (url: string) => setFailedUrls((failed) => failed.includes(url) ? failed : [...failed, url]);
+  const liveUrl = project.visit?.trim();
+  const liveLink = liveUrl && /^https?:\/\//i.test(liveUrl)
+    ? { href: liveUrl, target: "_blank", rel: "noopener noreferrer" }
+    : undefined;
+  const Cover = liveLink ? "a" : "div";
+  const Thumbnail = liveLink ? "a" : "button";
+  const liveLabel = `Open ${project.title} live demo (opens in a new tab)`;
 
   return (
     <div className="min-w-0" aria-label={project.title + " images"}>
-      <div className="relative aspect-[2/1] overflow-hidden rounded-t-2xl bg-gray-950/50">
+      <Cover
+        {...liveLink}
+        aria-label={liveLink ? liveLabel : undefined}
+        className="relative block aspect-[2/1] overflow-hidden rounded-t-2xl bg-gray-950/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-300"
+      >
         {slides((style, url) => (
           <animated.div
             style={style}
@@ -80,15 +91,18 @@ export default function ProjectGallery({ project, rotating, onRotationEnd }: {
             />
           </animated.div>
         ))}
-      </div>
+      </Cover>
       {available.length > 1 && (
         <div className="flex gap-2 overflow-x-auto px-3 py-3">
           {available.map((url) => (
-            <button
+            <Thumbnail
               key={url}
-              type="button"
-              aria-label={url === images[0] ? "Show cover image" : "Show screenshot " + (images.indexOf(url) + 1)}
-              aria-pressed={url === current}
+              {...(liveLink ?? { type: "button" })}
+              aria-label={liveLink
+                ? `${liveLabel}, screenshot ${images.indexOf(url) + 1}`
+                : url === images[0] ? "Show cover image" : "Show screenshot " + (images.indexOf(url) + 1)}
+              aria-current={liveLink && url === current ? "true" : undefined}
+              aria-pressed={liveLink ? undefined : url === current}
               onClick={() => {
                 setManuallySelected(true);
                 setActiveUrl(url);
@@ -97,7 +111,7 @@ export default function ProjectGallery({ project, rotating, onRotationEnd }: {
                 (url === current ? "border-sky-300" : "border-gray-700 hover:border-gray-400")}
             >
               <Image src={url} alt="" fill sizes="80px" unoptimized className="object-cover" onError={() => markFailed(url)} />
-            </button>
+            </Thumbnail>
           ))}
         </div>
       )}
